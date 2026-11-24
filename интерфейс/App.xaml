@@ -1,0 +1,32 @@
+﻿<Application x:Class="интерфейс.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:интерфейс"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesignTheme.Light.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesign3.Defaults.xaml"/>
+                <ResourceDictionary Source="pack://application:,,,/MaterialDesignColors;component/Themes/Recommended/Primary/MaterialDesignColor.DeepPurple.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/MaterialDesignColors;component/Themes/Recommended/Secondary/MaterialDesignColor.Lime.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Color x:Key="MapGreen">#D3F8E1</Color>
+            <Color x:Key="MapBackground">#F4F2F2</Color>
+            <Color x:Key="MapSand">#F4EFE3</Color>
+            <Color x:Key="MapWater">#90D9ED</Color>
+            <Color x:Key="MapRoad">#7896B2</Color>
+            <Color x:Key="MapRoute">#440DFB</Color>
+            <Color x:Key="MapBuilding">#343A40</Color>
+            <Color x:Key="MapText">#343A40</Color>
+            <SolidColorBrush x:Key="MapGreenBrush" Color="{StaticResource MapGreen}"/>
+            <SolidColorBrush x:Key="MapBackgroundBrush" Color="{StaticResource MapBackground}"/>
+            <SolidColorBrush x:Key="MapWaterBrush" Color="{StaticResource MapWater}"/>
+            <SolidColorBrush x:Key="MapRouteBrush" Color="{StaticResource MapRoute}"/>
+            <SolidColorBrush x:Key="MapSandBrush" Color="{StaticResource MapSand}"/>
+            <SolidColorBrush x:Key="MapRoadBrush" Color="{StaticResource MapRoad}"/>
+            <SolidColorBrush x:Key="MapTextBrush" Color="{StaticResource MapText}"/>
+            <SolidColorBrush x:Key="MapBuildingBrush" Color="{StaticResource MapBuilding}"/>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
