@@ -104,23 +104,40 @@
                      Background="Transparent"
                      TextAlignment="Center" FontSize="18" Foreground="White"/>
             </Border>
-            <Border Width="200" Height="300" HorizontalAlignment="Left" BorderBrush="Pink" BorderThickness="5" VerticalAlignment="Top" Margin="0,0,0,0" CornerRadius="0, 0, 15, 15">
+            <Border Width="200" Height="270" HorizontalAlignment="Left" BorderBrush="Pink" BorderThickness="5" VerticalAlignment="Top" Margin="0,0,0,0" CornerRadius="0, 0, 0, 0">
             <TextBox 
                 x:Name="BottomTextBoxBasket"
-                HorizontalAlignment="Center"
+                HorizontalAlignment="Left"
                  IsReadOnly="true"
                  TextWrapping="Wrap"
                  VerticalContentAlignment="Top"
                  HorizontalContentAlignment="Left"
          
                  Width="190"
-                 Height="290"
+                 Height="260"
                      Text= ""
                  Background="Transparent"
                  TextAlignment="Left"
                  
-                 BorderThickness="0" VerticalScrollBarVisibility="Auto" />
+                 BorderThickness="0" VerticalScrollBarVisibility="Auto" VerticalAlignment="Top" />
             </Border>
+            <Border Width="200" Height="30" HorizontalAlignment="Center" Background="Pink" BorderThickness="0" VerticalAlignment="Bottom" Margin="0,0,0,0" CornerRadius="0, 0, 15, 15">
+                <TextBox 
+                x:Name="TotalPriceText"
+                HorizontalAlignment="Left"
+                 IsReadOnly="true"
+                 TextWrapping="Wrap"
+                 VerticalContentAlignment="Center"
+                 HorizontalContentAlignment="Center"
+                 Width="190"
+                 Height="30"
+                 Text= ""
+                 Background="Transparent"
+                 TextAlignment="Center"
+     
+                 BorderThickness="0" VerticalScrollBarVisibility="Auto" VerticalAlignment="Bottom" Margin="0,0,0,0" />  
+            </Border>
+
         </StackPanel>
         
 

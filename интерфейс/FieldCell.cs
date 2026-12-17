@@ -9,10 +9,12 @@ namespace интерфейс
 {
     internal static class FieldCell
     {
-        static private int _xCells = 30;
-        static private int _yCells = 30;
+        static private int _xCells = 150;
+        static private int _yCells = 150;
         static private int[] massive = { 1, 999, 3, 4, 20, 2 };
+        //static public List<MyPoint> CurrentRobotWay = new List<MyPoint>(); //01.12.26 добавил новый лист чисто для робота, поэтому односвязный и чисто координаты, стоимость ему не надо считать, я ее верну сам
         static private Random rd = new Random();
+        static private string _origSource = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "Field.txt");
         static public PriorityQueue<Cell, int> Opened;
         static public Cell[,] cells = new Cell[_xCells, _yCells]; //x первый у второй
         static public bool MapReady { get; private set; } = false; //уже бесполезно но пока не удаляю
@@ -25,6 +27,27 @@ namespace интерфейс
             SettingRandomField();
             SaveField();
         }
+        /// <summary>
+        /// очищает клетки после прошлой работы навигатора
+        /// </summary>
+        public static void ClearOpened()
+        {
+            Opened = new PriorityQueue<Cell, int>();
+
+            for (int x = 0; x < cells.GetLength(0); x++)
+            {
+                for (int y = 0; y < cells.GetLength(1); y++)
+                {
+                    Cell cell = cells[x, y];
+
+                    cell.AllCost = 0;
+                    cell.Distance = 0;
+                    cell.Function = 0;
+                    cell.State = 0;
+                    cell.Previous.Clearing();
+                }
+            }
+        }
         public static void SettingRandomField() //абсолютный рандом без проц генерации в будущем надо будет сделать тоже самое как в ReadField и 2 метода объединить в 1
         {
             for (int x = 0; x < cells.GetLength(0); x++)
@@ -34,15 +57,6 @@ namespace интерфейс
                     cells[x, y] = new Cell(massive[rd.Next(0, 2)], x, y); //здесь меняем Next если хотим добавить элементы
                 }
             }
-            //cells[0, 0] = new Cell(1, 0, 0);
-            //cells[0, 1] = new Cell(999, 0, 1);
-            //cells[0, 2] = new Cell(999, 0, 2);
-            //cells[1, 0] = new Cell(1, 1, 0);
-            //cells[1, 1] = new Cell(999, 1, 1);
-            //cells[1, 2] = new Cell(1, 1, 2);
-            //cells[2, 0] = new Cell(1, 2, 0);
-            //cells[2, 1] = new Cell(1, 2, 1);
-            //cells[2, 2] = new Cell(1, 2, 2);
         }
         /// <summary>
         /// 29.10.26 если не находятся в открытых клетках хоть одной подходящей то hasways = false
@@ -50,7 +64,7 @@ namespace интерфейс
         /// </summary>
         /// <param name="hasWays"></param>
         /// <returns></returns>
-        static public Cell SearchNewActive(ref bool hasWays) //не забыть обработать варик если до финиша не добраться тк тогда Opened.Count == 0; нет он не будет count = 0 тк здания закидываюься в список
+        static public Cell SearchNewActive(ref bool hasWays)
         {
             if (Opened.Count > 0)
             {
@@ -92,18 +106,21 @@ namespace интерфейс
                 row = row.TrimEnd();
                 lines[y+1] = row;
             }
-            File.WriteAllLines("C:\\Users\\user\\source\\repos\\интерфейс\\интерфейс\\Data\\Field.txt", lines);
+            File.WriteAllLines(_origSource, lines);
         }
 
         /// <summary>
         /// читает поле из сохраненного файла, либо стандартный Field.txt либо из конкретного path возвращает 1 если путь нечитаем и 0 если читаем+ сразуменяет поле на нужное
         /// </summary>
-        static public int ReadField(string path = "C:\\Users\\user\\source\\repos\\интерфейс\\интерфейс\\Data\\Field.txt")
+        static public int ReadField(string path = "")
         {
+            if (path == String.Empty || !File.Exists(path))
+            {
+                path = _origSource;
+            }
             string[] lines = File.ReadAllLines(path); //проблема если я захочу делать поле не только 15 на 15 то будет ошибка так что надо скорее всего
             if (lines.Length != _yCells+1 || (_yCells == 0 || _xCells == 0))
             {
-                
                 return 1;
             }
 

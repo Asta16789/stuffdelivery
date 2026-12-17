@@ -88,7 +88,7 @@ namespace интерфейс
 
         }
     }
-    struct MyPoint
+    public struct MyPoint
     {
         public int X;
         public int Y;
@@ -96,6 +96,14 @@ namespace интерфейс
         {
             X = x;
             Y = y;
+        }
+        /// <summary>
+        /// 2 варианта: сделать nullable type или как то проверять на правильность предыдущей клетки тк default = (0;0)
+        /// </summary>
+        public void Clearing()
+        {
+            X = 0;
+            Y = 0;
         }
     }
 }

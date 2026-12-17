@@ -1,20 +1,33 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Security.Policy;
 using System.Text;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 
 namespace интерфейс
 {
     internal class Navigator
     {
+        private JsonNode json = JsonNode.Parse(File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "Data.json")));
+        /// <summary>
+        /// в начале поиска мы присваиваем Exit Mycost=1 чтобы не было ошибок что exit просто не взялся в обработку, затем возвращаем настоящую цену, для этого и эта переменная
+        /// </summary>
+        private int _realCostExit;
+        /// <summary>
+        /// в начале поиска мы присваиваем Start Mycost=1 чтобы не было ошибок что exit просто не взялся в обработку, затем возвращаем настоящую цену, для этого и эта переменная
+        /// </summary>
+        private int _realCostStart;
         //private Cell cashCell;
         private MyPoint Start; //начальная точка маршрута
         private bool _findingWay = false;
         private bool _exitFound = false;
+        
         public int distance;
         public int cost;
-        private Cell _cashCell = new Cell();
+        private Cell cashcell = new Cell();
         public void MakeStart(MyPoint point)
         {
             Start = point;
@@ -47,30 +60,28 @@ namespace интерфейс
         /// 2 - некорректные координаты 
         /// 3 - старт совпадает с финишем
         /// </summary>
-        public int StartFindingWay()
+        public int StartFindingWay() 
         {
+            distance = 0;
+            _exitFound = false;
+            FieldCell.ClearOpened();
             if (Start.X >= 0 && Start.X <= FieldCell.cells.GetLength(0) - 1 && Start.Y >= 0 && Start.Y <= FieldCell.cells.GetLength(1) - 1 && Exit.X >= 0 && Exit.X <= FieldCell.cells.GetLength(0) - 1 && Exit.Y >= 0 && Exit.Y <= FieldCell.cells.GetLength(1) - 1)
             {
                 if ((Start.X != Exit.X) || (Start.Y != Exit.Y))
                 {
-                    FieldCell.Opened = new PriorityQueue<Cell, int>();//инициализация массива открытых клеток
-
-
+                    _realCostStart = FieldCell.cells[Start.X, Start.Y].MyCost;
                     FieldCell.cells[Start.X, Start.Y].MyCost = 1;
+                    _realCostExit = FieldCell.cells[Exit.X, Exit.Y].MyCost;
                     FieldCell.cells[Exit.X, Exit.Y].MyCost = 1;
 
                     FieldCell.cells[Start.X, Start.Y].AllCost = 1;
                     FieldCell.cells[Start.X, Start.Y].Function = CalculateDistance(Start);
-
-
-
 
                     AddToOpen(Start);
                     GoIteration(Start);
                     Cell cell = FieldCell.SearchNewActive(ref _findingWay);
                     if (!_findingWay ) // if(cell != null)
                     {
-                        
                         if (_exitFound) //29.10.26 считаю что проверкой на выход можно пренебречь тк 
                         {
                             Search_Ending();
@@ -80,12 +91,10 @@ namespace интерфейс
                     }
                     do
                     {
-
                         GoIteration(cell.MyLocalPoint);
                         cell = FieldCell.SearchNewActive(ref _findingWay);
                         if (!_findingWay) // if(cell != null)
                         {
-
                             if (_exitFound) //29.10.26 считаю что проверкой на выход можно пренебречь тк 
                             {
                                 Search_Ending();
@@ -107,24 +116,34 @@ namespace интерфейс
             {
                 return 2;
             }
-            
-
-
         }
-
+        /// <summary>
+        /// конец поиска пути, выдает роботу список пути считает хз зачем дистанцию
+        /// </summary>
         public void Search_Ending() //если 
         {
+            LinkedList<MyPoint> _currentWay = new LinkedList<MyPoint>();
 
-            //if (_exitFound) //если путь найден то мы начинаем запись пути в навигатор курьера   сейчас эта проверка излишняя тк нам снаружи нужна знать состояние exit found и отрисовка через указатели
-                _cashCell = FieldCell.cells[Exit.X, Exit.Y];
-                cost = FieldCell.cells[Exit.X, Exit.Y].AllCost;
-                while ((_cashCell.MyLocalPoint.X != Start.X) || (_cashCell.MyLocalPoint.Y != Start.Y))
+            cashcell = FieldCell.cells[Exit.X, Exit.Y];
+            if(cashcell != null)
+            {
+                while ((cashcell != null) && ((cashcell.MyLocalPoint.X != Start.X) || (cashcell.MyLocalPoint.Y != Start.Y)))
                 {
+                    _currentWay.AddFirst(cashcell.MyLocalPoint);
                     distance++; //что то здесь мне не нравится 29,10,2026
-                    _cashCell = FieldCell.cells[_cashCell.Previous.X, _cashCell.Previous.Y];
+                    cashcell = FieldCell.cells[cashcell.Previous.X, cashcell.Previous.Y];
+                }//нет действий при cash == null
+                _currentWay.AddFirst(cashcell.MyLocalPoint);
+            }
+            FieldCell.cells[Exit.X, Exit.Y].MyCost = _realCostExit;
+            FieldCell.cells[Start.X, Start.Y].MyCost = _realCostStart;
 
-                }
-                return;
+            Robot.SetWay(_currentWay);
+
+            cost = FieldCell.cells[Exit.X, Exit.Y].AllCost;
+            json["Delivery"]["PriceDelivery"] = cost*4; //также мб надо будет хранить дистанцию но пока не вижу смысла
+
+            File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "Data.json"), json.ToJsonString());
         }
         /// <summary>
         /// проверяет клетку на то что у нее уже записан лучший Previous по сравнению с активной клеткой
@@ -169,7 +188,6 @@ namespace интерфейс
                         CheckLeastWayToCell(Active, cell.MyLocalPoint);
                     }
                 }
-
             }
             if (Active.Y > 0)
             {
@@ -236,7 +254,6 @@ namespace интерфейс
                 }
             }
             FieldCell.cells[Active.X, Active.Y].State = 2;
-
         }
         public void AddToOpen(MyPoint point)//добавляет клетку в OpenList
         {
@@ -270,6 +287,27 @@ namespace интерфейс
         public void CalculateAllCost(MyPoint Active, MyPoint Next)
         {
             FieldCell.cells[Next.X, Next.Y].AllCost = FieldCell.cells[Next.X, Next.Y].MyCost + FieldCell.cells[Active.X, Active.Y].AllCost;
+        }
+        /// <summary>
+        /// выдает возможно пустую последовательность пути, нужна проверка извне, принимает последнюю клетку(exit) и движется пока не достигнет старта
+        /// </summary>
+        /// <param name="exit"></param>
+        /// <returns></returns>
+        public LinkedList<MyPoint> Buildpath(MyPoint exit) //возможно лишнее
+        {
+            LinkedList<MyPoint> way = new LinkedList<MyPoint>();
+            MyPoint cash = exit;
+            if (FieldCell.cells[cash.X, cash.Y] != null)
+            {
+                way.AddFirst(cash);
+                while (FieldCell.cells[cash.X, cash.Y].MyLocalPoint.X != Start.X && FieldCell.cells[cash.X, cash.Y].MyLocalPoint.Y != Start.Y)
+                {
+                    cash = FieldCell.cells[cash.X, cash.Y].Previous;
+                    way.AddFirst(cash);
+                }
+                way.AddFirst(cash);
+            }
+            return way;
         }
     }
 }

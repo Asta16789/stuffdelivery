@@ -14,7 +14,7 @@ namespace интерфейс.Data
         protected override void OnConfiguring(
         DbContextOptionsBuilder options)
         {
-            options.UseSqlite("Data Source= C:\\Users\\user\\source\\repos\\интерфейс\\DeliverySimulator.db");
+            options.UseSqlite("Data Source= C:\\Users\\user\\source\\repos\\интерфейс\\DeliverySimulator.db"); //захардкожено в будущем исправить
         }
     }
 }
