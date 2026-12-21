@@ -5,20 +5,18 @@
     "Map":
     {
       "RestAddress": [
-        [ 21, 50 ],
-        [ 21, 20 ],
-        [ 22, 80 ]
+        [ 149, 1 ],
+        [ 14, 16 ],
+        [ 14, 15 ]
       ],
-        "HomeAddress":[0, 0],
-        "LastTagRest":0
+      "HomeAddress": [ 0, 0 ],
+      "LastTagRest": 0
     },
     "Delivery":
     {
-        "Rob_Pos": [0, 0],
+        "Rob_Pos": [0, 1],
         "StatDeliv": 0,
-        "PriceProd": 0,
         "PriceDelivery": 0,
-      "Id": 0,
-      "CurrentWay": []
+      "Id": 0
     }
 }

@@ -26,10 +26,14 @@ namespace интерфейс
         Navigator navigator;
        
         Order CurrentOrder = new Order();
+        private int _delPrice = 0;
+        private int _prodPrice = 0;
+        private bool delRun = false;
+        private int _navigatorinitState = 0;
         private MyPoint _homeAddr; 
         private MyPoint _restAddr;
         private MyPoint _robotPos;
-        JsonNode json = JsonNode.Parse(File.ReadAllText(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "Data.json")));
+        JsonNode json = JsonNode.Parse(File.ReadAllText(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "Data.json")))!;
         /// <summary>
         /// переменная отображает как сработал в последний раз навигатор
         /// </summary>
@@ -41,72 +45,109 @@ namespace интерфейс
         public MapPage()
         {
             InitializeComponent();
-            OrderReading();
-            if (FieldCell.ReadField() == 1)
-            {
+            int cm = FieldCell.ReadField();
+            if (cm == 1)
                 FieldCell.CreateField();
+            
+            OrderReading();
+            _delPrice = (int)json["Delivery"]!["PriceDelivery"]!; //хуйня идея, стоимость с каждым разом все больше и больше.
+            RobotReading();
+            _navigatorinitState = NavigatorInit();
+            switch (_navigatorinitState)
+            {
+                case 0:
+                    break;
+                case 2:
+                    MessageBox.Show("некорректные данные");
+                    _delivState = 2;
+                    break;
+                case 3:
+                    MessageBox.Show("Сам спустись с квартирки своей и закажи, я че должен траить бенз чтобы ты в итоге сам спустился");
+                    _delivState = 2;
+                    break;
+                default:
+                    break;
             }
-            NavigatorInit();
             DrawField();
+
+        }
+        private void RobotReading()
+        {
+            _robotPos.X = (int)json["Delivery"]!["Rob_Pos"]![0]!;
+            _robotPos.Y = (int)json["Delivery"]!["Rob_Pos"]![1]!;
+            if (_robotPos.X < 0 || _robotPos.Y < 0 || _robotPos.X >= FieldCell.cells.GetLength(0) || _robotPos.Y >= FieldCell.cells.GetLength(1))
+            {
+                MessageBox.Show("Invalid data json");
+                _robotPos.X = 0;
+                _robotPos.Y = 0;
+            }
+            Robot.ScanData(_robotPos);
         }
         private void OrderReading()
         {
-            using (var db = new Data.AppDbContext())
+            try
             {
-                var order = db.Orders.OrderByDescending(o => o.Id).FirstOrDefault();
-                if (order != null)
+                using (var db = new Data.AppDbContext())
                 {
-                    CurrentOrder = order;
-                    _homeAddr = new MyPoint(order.ToAddress_X, order.ToAddress_Y);
-                    _restAddr = new MyPoint(order.FromAddress_X, order.FromAddress_Y);
-                    _delivState = order.Status;
-                    StartAddressKostilText.Text = $"{order.FromAddress_X};{order.FromAddress_Y}"; //избавиться и переписать метод снизу при 1 возможности
-                    ExitAddressKostilText.Text = $"{order.ToAddress_X};{order.ToAddress_Y}";
+                    var order = db.Orders.OrderByDescending(o => o.Id).FirstOrDefault();
+                    if (order != null)
+                    {
+                        int tag = order.TagRest;
+                        
+                        _restAddr.X = (int)json["Map"]["RestAddress"][tag][0];
+                        _restAddr.Y = (int)json["Map"]["RestAddress"][tag][1];
+                        if (_restAddr.X < 0 ||_restAddr.Y < 0 || _restAddr.X >= FieldCell.cells.GetLength(0) || _restAddr.Y >= FieldCell.cells.GetLength(1) || FieldCell.cells[_restAddr.X, _restAddr.Y].MyCost >= 20)
+                        {
+                            FieldCell.ChangeRestAddr(tag);
+                        }
+                        CurrentOrder = order;
+                        _prodPrice = order.Price;
+                        _homeAddr = new MyPoint(order.ToAddress_X, order.ToAddress_Y);
+                        if (_restAddr.X < 0 || _restAddr.Y < 0 || _restAddr.X >= FieldCell.cells.GetLength(0) || _restAddr.Y >= FieldCell.cells.GetLength(1))
+                        {
+                            FieldCell.ChangeRestAddr(tag);
+                            _restAddr.X = (int)json["Map"]!["RestAddress"]![tag]![0]!;
+                            _restAddr.Y = (int)json["Map"]!["RestAddress"]![tag]![1]!;
+                        }
+                        if (_homeAddr.X < 0 || _homeAddr.Y < 0 || _homeAddr.X >= FieldCell.cells.GetLength(0) || _homeAddr.Y >= FieldCell.cells.GetLength(1))
+                        {
+                            MessageBox.Show("Invalid data home json");
+                            _homeAddr.X = 0;
+                            _homeAddr.Y = 0;
+                        }
+                        _delivState = order.Status;
+                        StartAddressKostilText.Text = $"{_restAddr.X};{_restAddr.Y}"; //избавиться и переписать метод снизу при 1 возможности
+                        ExitAddressKostilText.Text = $"{order.ToAddress_X};{order.ToAddress_Y}";
+                    }
+                    else
+                        MessageBox.Show("No active orders found.");
                 }
-                else
-                {
-                    MessageBox.Show("No active orders found.");
-                }
             }
+            catch (Exception)
+            {
+                throw;
+            }
+            
         }
-        private int NavigatorWork()
-        {
-            _robotPos = Robot.CurrentPos;
-            navigator.MakeStart(new MyPoint(_robotPos.X, _robotPos.Y));
-            if (_delivState == 0)
-            {
-                navigator.MakeExit(new MyPoint(_restAddr.X, _restAddr.Y));
-                _delivState++;
-            }
-            else if (_delivState == 1)
-            {
-                navigator.MakeExit(new MyPoint(_homeAddr.X, _homeAddr.Y));
-                _delivState++;
-            }
-            else
-            {
-                SaveTodata();
-                return 1;
-            }
-            _navigStSuccess = navigator.StartFindingWay();
-            return _navigStSuccess == 0 ? 0 : _navigStSuccess;
-        }
+        /// <summary>
+        /// 0 - успешное выполнение
+        /// 2 - некорректные координаты
+        /// 3 - Rest = home
+        /// </summary>
+        /// <returns></returns>
         private int NavigatorInit() //в будущем хочу сначала выбирается координата для дома и робота и при корректном выборе цвета меняются затем показывается путь и начинается доставка то есть разбор на 2 действия а сейчас 1
         {
             navigator = new Navigator();
-            if (_homeAddr.X < FieldCell.cells.GetLength(0) && _restAddr.X < FieldCell.cells.GetLength(0) && _homeAddr.Y < FieldCell.cells.GetLength(1) && _restAddr.Y < FieldCell.cells.GetLength(1))
+            if (_homeAddr.X < FieldCell.cells.GetLength(0) && _restAddr.X < FieldCell.cells.GetLength(0) && _homeAddr.Y < FieldCell.cells.GetLength(1) && _restAddr.Y < FieldCell.cells.GetLength(1) && _homeAddr.X >= 0 && _homeAddr.Y >= 0 && _restAddr.X >= 0 && _restAddr.Y >= 0 && FieldCell.cells[_restAddr.X, _restAddr.Y].MyCost < 100 && FieldCell.cells[_homeAddr.X, _homeAddr.Y].MyCost < 100)
             {
                 if ((_restAddr.X == _homeAddr.X) && (_restAddr.Y == _homeAddr.Y))
-                {
                     return 3;
-                }
             }
             else
-            {
                 return 2;
-            }
             return 0;
         }
+
         private void DrawField()
         {
             MapGrid.Children.Clear();
@@ -117,9 +158,9 @@ namespace интерфейс
             MapGrid.Rows = height;
             MapGrid.Columns = width;
 
-            for (int y = 0; y < width; y++)
+            for (int y = 0; y < height; y++)
             {
-                for (int x = 0; x < height; x++)
+                for (int x = 0; x < width; x++)
                 {
                     Cell cell = FieldCell.cells[x, y];
 
@@ -134,21 +175,47 @@ namespace интерфейс
                 }
             }
             Border borderr = (Border)MapGrid.Children[_homeAddr.Y * MapGrid.Columns + _homeAddr.X];
-            borderr.Child = new Border
-            {
-                Background = new SolidColorBrush(Color.FromArgb(255, 255, 0, 0)) 
+            borderr.Child = new Border{
+                Background = new SolidColorBrush(Color.FromArgb(255, 255, 0, 0))
             };
             borderr = (Border)MapGrid.Children[_restAddr.Y * MapGrid.Columns + _restAddr.X];
-            borderr.Child = new Border
-            {
-                Background = new SolidColorBrush(Color.FromArgb(255, 255, 0, 0)) 
+            borderr.Child = new Border{
+                Background = new SolidColorBrush(Color.FromArgb(255, 255, 0, 0))
             };
             borderr = (Border)MapGrid.Children[_robotPos.Y * MapGrid.Columns + _robotPos.X];
-            borderr.Child = new Border
-            {
+            borderr.Child = new Border {
                 Background = new SolidColorBrush(Color.FromArgb(255, 7, 30, 79)) //костыль тк у меня есть свойство находится ли клетка в пути а я ее не юзаю
             };
         }
+
+        /// <summary>
+        /// запуск навигатора, проверка на способность запуска, возможно int лишнее можно сделать void и хранить в переменной _navigStSuccess
+        /// 0 - успешное выполнение
+        /// 1 - путь не найден
+        /// 2 - некорректные координаты 
+        /// 3 - Start = Finish
+        /// 4 - доставка завершена
+        /// </summary>
+        private int NavigatorWork()
+        {
+            _robotPos = Robot.CurrentPos;
+            navigator.MakeStart(new MyPoint(_robotPos.X, _robotPos.Y));
+            if (_delivState == 0)
+            {
+                _delPrice = 0;
+                navigator.MakeExit(new MyPoint(_restAddr.X, _restAddr.Y));
+            }
+            else if (_delivState == 1)
+                navigator.MakeExit(new MyPoint(_homeAddr.X, _homeAddr.Y));
+            else if (_delivState == 2)
+                return 4;
+
+            _navigStSuccess = navigator.StartFindingWay();
+            _delPrice += navigator.cost;
+            MessageBox.Show($"Стоимость доставки: {_delPrice}");
+            return _navigStSuccess;
+        }
+        
         private void DrawWay()
         {
             MyPoint start = navigator.TakeStart();
@@ -175,60 +242,44 @@ namespace интерфейс
             }
             
         }
-        private Brush GetColor(Cell cell)
-        {
-            switch (cell.TypeOfCell)
-            {
-                case CellState.Road:
-                    return (Brush)Application.Current.Resources["MapRoadBrush"];
-                case CellState.Water:
-                    return (Brush)Application.Current.Resources["MapWaterBrush"];
-                case CellState.Building:
-                    return (Brush)Application.Current.Resources["MapBuildingBrush"];
-                case CellState.Bridge:
-                    return (Brush)Application.Current.Resources["MapBridgeBrush"];
-                case CellState.Sand:
-                    return (Brush)Application.Current.Resources["MapSandBrush"];
-                case CellState.Green:
-                    return (Brush)Application.Current.Resources["MapGreenBrush"];
-                default:
-                    return Brushes.Black;
-            }
-        }
-        void MyRobotButton_Click(object sender, RoutedEventArgs e)
-        {
-            MessageBox.Show(json["Map"]["LastTagRest"].ToString());
-
-        }
+        
         void NewOrderButton_Click(object sender, RoutedEventArgs e)
         {
             SaveTodata();
-            ((MainWindow)Application.Current.MainWindow).MakeNewOrder();
-            NewOrderStuffButton.Background = Brushes.LightBlue;
-        }
-        void StartDeliveryButton_Click(object sender, RoutedEventArgs e) //нет логики Робот-рестик робот-дом
-        {
-            
-            int c = NavigatorWork();
-            if (c == 0)
+            switch (_delivState) //выглядит ужасно
             {
-                DrawWay();
-                foreach (var item in Robot.GetWay()) //инструмент для дебага пути
-                {
-                    UbratSrazuPosle.Text += $"X: {item.X} Y: {item.Y} {Environment.NewLine}";
-                }
+                case 0:
+                    if(NewOrderStuffButton.Content != "еще раз чтобы отменить заказ")
+                    {
+                        NewOrderStuffButton.Content = "еще раз чтобы отменить заказ";
+                        return;
+                    }
+                    break;
+                case 1:
+                    return;
+                default:
+                    break;
             }
-            KostilText.Text += "   " + c.ToString();
-            KostilText.Text = "Статус симуляции:";
-            switch (_navigStSuccess) //инструмент для дебага статуса навигатора
-            { 
-                case 0: KostilText.Text += "путь найден успешно";              break;
-                case 1: KostilText.Text += "путь не был найден";               break;
-                case 2: KostilText.Text += "некорректные данные";              break;
-                case 3: KostilText.Text += "начало = концу"; break;
-                default: break;
+            ((MainWindow)Application.Current.MainWindow).MakeNewOrder();
+        }
+        void StartDeliveryButton_Click(object sender, RoutedEventArgs e) //нет логики цельного заказа
+        {
+            if (_navigatorinitState == 3)
+            {
+                MessageBox.Show("Нормальный заказ сделай");
+                return;
             }
-            Robot.RunningRob(UpdateRobPos);
+            else if(_delivState == 2)
+            {
+                MessageBox.Show("Доставка завершена, сделайте новый заказ");
+                return;
+            }
+            else if (delRun) //хочу сделать остановку симуляции но пока тут будет заглушка
+            {
+                MessageBox.Show("Доставка уже идет, жди");
+                return;
+            }
+            StartDeliveryStage();
         }
         private void UpdateRobPos(MyPoint point)
         {
@@ -241,8 +292,63 @@ namespace интерфейс
                 Background = new SolidColorBrush(Color.FromArgb(255, 7, 30, 79))
             };
         }
-        private void SaveTodata()
+        private void StartDeliveryStage()
         {
+            _navigStSuccess = NavigatorWork();
+            if (_navigStSuccess == 4)
+            {
+                delRun = false;
+                //SaveTodata();
+                MessageBox.Show("Доставка завершена");
+                return;
+            }
+            else if (_navigStSuccess == 0)
+            {
+                DrawWay();
+                //foreach (var item in Robot.GetWay()) //инструмент для дебага пути
+                //{
+                //    UbratSrazuPosle.Text += $"X: {item.X} Y: {item.Y} {Environment.NewLine}";
+                //}
+                delRun = true;
+                Robot.RunningRob(UpdateRobPos, RobotFinished);
+            }
+            else if (_navigStSuccess == 3)
+            {
+                delRun = true;
+                RobotFinished(_robotPos);
+            }
+            SimulText.Text += "   " + _navigStSuccess.ToString();
+            SimulText.Text = "Статус симуляции:";
+            switch (_delivState) //инструмент для дебага статуса навигатора
+            {
+                case 0: SimulText.Text += "едет до ресторана"; break;
+                case 1: SimulText.Text += "едет к дому"; break;
+                case 2: SimulText.Text += "доставлено"; break;
+                default: break;
+            }
+        }
+        private void CallPayment()
+        {
+            MessageBox.Show($"Оплата {_delPrice + _prodPrice} прошла успешно");
+            //вызов метода оплаты, принимает navigatorStSuccess и _delPrice. если перв = 3 то посчитать как самовывоз и вывести, выводить в Total delprice + , если 0 то оплата прошла успешно, если 1 то не прошла
+        }
+        private void RobotFinished(MyPoint point)
+        {
+            if (_delivState < 2)
+            {
+                _delivState++;
+                StartDeliveryStage();
+                return;
+            }
+            _delivState = 2;
+            CallPayment();
+            delRun = false;
+            MessageBox.Show("Доставка завершена");
+        }
+        public void SaveTodata()
+        {
+            if ((_navigStSuccess != 0 && _navigStSuccess != 4) || _navigatorinitState != 0 )
+                return;
             using (AppDbContext db = new AppDbContext())
             {
                 Order cur = db.Orders.FirstOrDefault(o => o.Id == CurrentOrder.Id);
@@ -252,6 +358,7 @@ namespace интерфейс
                     db.SaveChanges();
                 }
             }
+            json["Delivery"]["PriceDelivery"] = _delPrice;
             json["Delivery"]["Rob_Pos"][0] = _robotPos.X;
             json["Delivery"]["Rob_Pos"][1] = _robotPos.Y;
             json["Delivery"]["Id"] = CurrentOrder.Id;
@@ -271,7 +378,6 @@ namespace интерфейс
             }
             SpeedText.Text = $"{Robot.SpeedMultiple:F2}";
         }
-        //{x:F2}
         private void HRobSpeed_Click(object sender, RoutedEventArgs e)
         {
             Robot.ChanMultSpeed(false);
@@ -284,6 +390,29 @@ namespace интерфейс
                 LowerSpeedButton.Visibility = Visibility.Visible;
             }
             SpeedText.Text = $"{Robot.SpeedMultiple:F2}";
+        }
+        void MyRobotButton_Click(object sender, RoutedEventArgs e)
+        {
+        }
+        private Brush GetColor(Cell cell)
+        {
+            switch (cell.TypeOfCell)
+            {
+                case CellState.Road:
+                    return (Brush)Application.Current.Resources["MapRoadBrush"];
+                case CellState.Water:
+                    return (Brush)Application.Current.Resources["MapWaterBrush"];
+                case CellState.Building:
+                    return (Brush)Application.Current.Resources["MapBuildingBrush"];
+                case CellState.Bridge:
+                    return (Brush)Application.Current.Resources["MapBridgeBrush"];
+                case CellState.Sand:
+                    return (Brush)Application.Current.Resources["MapSandBrush"];
+                case CellState.Green:
+                    return (Brush)Application.Current.Resources["MapGreenBrush"];
+                default:
+                    return Brushes.Black;
+            }
         }
     }
 }

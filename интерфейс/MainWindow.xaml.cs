@@ -33,6 +33,21 @@ namespace интерфейс
             MainFrame.Navigate(new MapPage());
         }
 
+        private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
+        {
+            if(MainFrame.Content is Page CurrentPage)
+            {
+                if (CurrentPage is MapPage mapPage)
+                    {
+                    mapPage.SaveTodata();
+                }
+                if (CurrentPage is NewOrderPage newOrderPage)
+                {
+                    newOrderPage.SaveTodata();
+                }
+            }
+        }
+
 
         //private void FieldInitial()
         //{

@@ -12,9 +12,9 @@ namespace интерфейс
         static private int _baseDelay = 500;
 
         static private LinkedList<MyPoint> _currentWay;
-        static private MyPoint _endingP;
+        //static private MyPoint _endingP;
         static public MyPoint CurrentPos { get; private set; } //нет проверки на положение на поле
-        static private int _stateDelivery;//забираем из дб заказ и затем уже в процессе работы меняем и сохраняем в дб
+        //static private int _stateDelivery;//забираем из дб заказ и затем уже в процессе работы меняем и сохраняем в дб
         /// <summary>
         /// higher=true - робот замедлится
         /// </summary>
@@ -23,28 +23,34 @@ namespace интерфейс
         {
             SpeedMultiple = lowerspeed == true ? SpeedMultiple/2:SpeedMultiple*2;
         }
+        /// <summary>
+        /// считывает с файла данные
+        /// 0 - значит принял корды
+        /// </summary>
+        /// <param name="jsposit"></param>
+        /// <returns></returns>
+        static public int ScanData(MyPoint jsposit)
+        {
+            CurrentPos = jsposit;
+            return 0;
+        }
         static public void SetWay(LinkedList<MyPoint> waay)
         {
             _currentWay = new LinkedList<MyPoint>();
             _currentWay = waay;
-
         }
         static public LinkedList<MyPoint> GetWay()
         {
             return _currentWay;
         }
-        static public void SaveRobot()
-        {
-            //еще не определился как записывать путь в файл
-        }
         /// <summary>
-        /// метод нужен для установки всех параметров в робота из json файла
+        /// метод нужен для установки всех параметров в json файл. пока пустой
         /// </summary>
         static public void SetInData()
         {
             //еще не определился как записывать путь в файл
         }
-        static public async Task RunningRob(Action<MyPoint> forMoved)
+        static public async Task RunningRob(Action<MyPoint> forMoved, Action<MyPoint> endTarg)
         {
             if(_currentWay == null)
             {
@@ -56,6 +62,7 @@ namespace интерфейс
                 CurrentPos = p;
                 forMoved(p);
             }
+            endTarg(CurrentPos);
         }
     }
 }

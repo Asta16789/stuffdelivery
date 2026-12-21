@@ -31,10 +31,8 @@ namespace интерфейс
     {
         bool OrderWasFormed = false;
         bool HistoryVisible = false;
-        private JsonNode json = JsonNode.Parse(File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "Data.json"))); //джмон экспортировали теперь надосохранять все
-        //private byte LastOpenRestaurant = 7; //лишнее
+        private JsonNode json = JsonNode.Parse(File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "Data.json")));
         //MyPoint RestAddr = new MyPoint(0, 0); //хочу сделать как проверку на то тоже лишнее
-        private MyPoint[] _restAdrMas = new MyPoint[3]; //недописано, адреса ресторанов создаются сразу после создания поля и перед отрисовкой
         /// <summary>
         /// либо текстбокс хранит инфу либо эта переменная
         /// </summary>
@@ -71,6 +69,7 @@ namespace интерфейс
                 int tag = (int)json["Map"]["LastTagRest"];
                 int x = (int)json["Map"]["RestAddress"][tag][0];
                 int y = (int)json["Map"]["RestAddress"][tag][1];
+                json["Map"]["LastTagRest"] = tag;
                 var homie = NewAddressText.Text.Split(";");
                 try
                 {
@@ -88,9 +87,9 @@ namespace интерфейс
                     json["Map"]["HomeAddress"][1] = homie[1];
                     using (AppDbContext db = new AppDbContext())
                     {
+
                         Order order = new Order();
-                        order.FromAddress_X = x; // нужно научиться сохранять это- ну вроде научился
-                        order.FromAddress_Y = y;
+                        order.TagRest = tag;
                         order.ToAddress_X = Convert.ToInt32(homie[0]); //проблема если текст незаполнен с адресом или адрес в памяти то пизда нам
                         order.ToAddress_Y = Convert.ToInt32(homie[1]);
                         order.Price = OrderPrice; //нужно научитьс формировать это
@@ -170,7 +169,7 @@ namespace интерфейс
         private void NewAddressText_KeyDown(object sender, KeyEventArgs e)
         {
 
-        }
+        } 
 
         private void OrdersHistory_Click(object sender, RoutedEventArgs e)
         {
@@ -184,7 +183,7 @@ namespace интерфейс
                     foreach (var order in orders)
                     {
                         OrdersHistoryText.Text += $"{order.Id}.     " +
-                        $"From: ({order.FromAddress_X};{order.FromAddress_Y}) " +
+                        $"tag: ({order.TagRest}) " +
                         $"To: ({order.ToAddress_X};{order.ToAddress_Y}) " +
                         $"Price: {order.Price} " +
                         $"State: {order.Status} \n";
@@ -212,6 +211,7 @@ namespace интерфейс
                 case 0:
                     CurrentMenu.Add(new MenuItemData("Кокос", 250, Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "Images", "Food", "coconut.jpg"), id));
                     CurrentMenu.Add(new MenuItemData("Америкос", 3000, Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "Images", "Food", "coconut.jpg"), id));//изменить объявление и сохранять только тэг рестика
+                    CurrentMenu.Add(new MenuItemData("Пыльца фей", 450, Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "Images", "Food", "bestdust.jpg"), id));
                     break;
                 case 1:
                     CurrentMenu.Add(new MenuItemData("Соль феечек", 150, Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "Images", "Food", "salt.png"), id));
@@ -241,11 +241,6 @@ namespace интерфейс
             {
                 button.Visibility = Visibility.Hidden;
             }
-            //if (RestAddr.X != item.RestaurantAdr.X || RestAddr.Y != item.RestaurantAdr.Y)
-            //{
-            //    RestAddr = item.RestaurantAdr;
-            //    
-            //} //меняем данные о адресе ресторана здесь меняем цену но не меняем все равно корзину
             OrderPrice += item.Price;
             TotalPriceText.Text = OrderPrice.ToString(); //избавиться в будущем
             BasketChanged(item);
@@ -266,12 +261,7 @@ namespace интерфейс
                 Button plusButton = (Button)VisualTreeHelper.GetChild(parent, 0);
                 plusButton.Visibility = Visibility.Visible;
             }
-            //if (RestAddr.X != item.RestaurantAdr.X || RestAddr.Y != item.RestaurantAdr.Y)
-            //{
-            //    RestAddr = item.RestaurantAdr;
-            //    
-            //} //меняем данные о адресе ресторана здесь меняем цену но не меняем все равно корзину
-            if(item.Quantity < 99)
+            if (item.Quantity < 99)
             {
 
             }
@@ -287,14 +277,32 @@ namespace интерфейс
             if (name != null)
             {
                 string text = BottomTextBoxBasket.Text;
+                
                 if (text.Contains(name))
                 {
                     int hasDec = menuItemData.Quantity / 10 > 0 ? 1 : 0;
                     char[] newStr = new char[text.Length + hasDec];
                     var index = text.IndexOf(name);
+
+                    if(menuItemData.Quantity == 0)
+                    {
+                        int lineStart = text.LastIndexOf("\r", index); //перестало работать
+                        if ( lineStart < 0 )
+                            lineStart = 0;
+                        else
+                            lineStart+=2;
+                        int lineEnd = text.IndexOf("\n", index);
+                        if (lineEnd == -1)
+                            lineEnd = text.Length;
+                        else
+                            lineEnd++;
+                        BottomTextBoxBasket.Text = text.Remove(lineStart, lineEnd - lineStart);
+                        return;
+                    }
+
                     index = index < 0 ? -1 : index+name.Length+1;//-1 не должно никогда выводиться тк существует проверка на содержание строки
                     
-                    for (int i = 0; i < text.Length-1; i++)
+                    for (int i = 0; i < text.Length; i++)
                     {
                         if(i < index)
                         {
@@ -318,17 +326,22 @@ namespace интерфейс
                             }
                         } 
                     }
-                    BottomTextBoxBasket.Text = (new string(newStr)).Trim();
+                    BottomTextBoxBasket.Text = (new string(newStr))/*.Trim()*/;
                 }
                 else
                 {
-                    BottomTextBoxBasket.Text += $"{name} {menuItemData.Quantity} {Environment.NewLine}";
+                    BottomTextBoxBasket.Text += $"{name} {menuItemData.Quantity}{Environment.NewLine}";
                 }
             }
             else
             {
                 MessageBox.Show("Name is null");
             }
+        }
+
+        public void SaveTodata()
+        {
+
         }
     }
 }

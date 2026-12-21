@@ -22,16 +22,13 @@ namespace интерфейс.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("FromAddress_X")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("FromAddress_Y")
-                        .HasColumnType("INTEGER");
-
                     b.Property<int>("Price")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("TagRest")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("ToAddress_X")

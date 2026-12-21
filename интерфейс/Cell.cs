@@ -22,12 +22,10 @@ namespace интерфейс
         /// Position of the previous cell in the path     объявляется при обработке клетки
         /// </summary>
         public MyPoint Previous;
-
         /// <summary>
         /// 0 - NotSearched, 1 - Opened, 2 - Closed   объявляется при создании поля. меняется сначала при обработке клетки затем в случае когда становится активной
         /// </summary>
         public byte State;
-
         /// <summary>
         /// Function = AllCost + ManhattanDistance    объявляется при обработке клетки
         /// </summary>
@@ -37,8 +35,6 @@ namespace интерфейс
         /// бывают клетки типа: дорога трава песок вода здание 
         /// </summary>
         public CellState TypeOfCell;
-
-        
         /// <summary>
         /// объявляется при создании поля
         /// </summary>
@@ -72,14 +68,8 @@ namespace интерфейс
             Function = 0;
             Distance = 0;
             AllCost = 0;
-            
+
         }
-        //public void ReWriteCell(int typeOfCell/*, int xposition, int yposition*/)
-        //{
-        //    TypeOfCell = (CellState)typeOfCell;
-        //    MyCost = typeOfCell * 1;
-        //    State = 0;
-        //}
         /// <summary>
         /// проверь что этот конструктор не используется при 
         /// </summary>

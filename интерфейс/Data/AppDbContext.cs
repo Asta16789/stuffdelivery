@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using интерфейс.Models;
+using System.IO;
 
 namespace интерфейс.Data
 {
@@ -12,9 +13,9 @@ namespace интерфейс.Data
     {
         public DbSet<Order> Orders { get; set; }
         protected override void OnConfiguring(
-        DbContextOptionsBuilder options)
+        DbContextOptionsBuilder options) //appdomain...
         {
-            options.UseSqlite("Data Source= C:\\Users\\user\\source\\repos\\интерфейс\\DeliverySimulator.db"); //захардкожено в будущем исправить
+            options.UseSqlite($"Data Source={Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "DeliverySimulator.db")}"); //захардкожено в будущем исправить
         }
     }
 }
