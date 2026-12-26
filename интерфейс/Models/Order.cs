@@ -21,7 +21,7 @@ namespace интерфейс.Models
         public int TagRest { get; set; }
         public int Price { get; set; }
         /// <summary>
-        /// 0 не в доставке 1 доставляется до рестика 2 до дома 3 доставлен
+        /// 0 до дома 1 доставляется до дома 2 доставлен
         /// </summary>
         public int Status { get; set; } //0 не в доставке 1 доставляется 2 доставлен
     }

@@ -153,12 +153,6 @@ namespace интерфейс
             string[] size = lines[0].Split();
             if (lines.Length < 2 || size.Length != 2 || !int.TryParse(size[0], out _xCells) || !int.TryParse(size[1], out _yCells) ||  _yCells+1 != lines.Length)
                 return 1;
-//            MessageBox.Show(
-//                $"Путь: {path}\n" +
-//                $"Первая строка: [{lines[0]}]\n" +
-//                $"size[0]: {size[0]}\n" +
-//                $"size[1]: {size[1]}"
-//);
             cells = new Cell[_xCells, _yCells];
 
             string[] row;

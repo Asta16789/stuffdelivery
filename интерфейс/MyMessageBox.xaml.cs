@@ -20,36 +20,36 @@ namespace интерфейс
         /// Показывает универсальное окно с двумя настраиваемыми кнопками.
         /// </summary>
         /// <param name="text">Текст сообщения</param>
-        /// <param name="firstButtonText">Текст красной кнопки</param>
+        /// <param name="redButtonText">Текст красной кнопки</param>
         /// <param name="secondButtonText">Текст второй кнопки</param>
-        /// <param name="firstAction">Действие красной кнопки</param>
+        /// <param name="redAction">Действие красной кнопки</param>
         /// <param name="secondAction">Действие второй кнопки</param>
-        /// <param name="firstButtonVisible">Отображать ли красную кнопку</param>
+        /// <param name="redButtonVisible">Отображать ли красную кнопку</param>
         /// <param name="secondButtonVisible">Отображать ли вторую кнопку</param>
         /// <returns>Результат нажатия кнопки</returns>
         public new static bool? Show(
             string text,
-            string firstButtonText = "Да",
+            string redButtonText = "Да",
             string secondButtonText = "Нет",
-            Action firstAction = null,
+            Action redAction = null,
             Action secondAction = null,
-            bool firstButtonVisible = true,
+            bool redButtonVisible = true,
             bool secondButtonVisible = true)
         {
-            if (!firstButtonVisible && !secondButtonVisible)
+            if (!redButtonVisible && !secondButtonVisible)
                 throw new ArgumentException("Хотя бы одна кнопка должна быть видимой.");
 
             MyMessageBox window = new MyMessageBox();
 
             window.MessageText.Text = text;
 
-            window.FirstButton.Content = firstButtonText;
+            window.FirstButton.Content = redButtonText;
             window.SecondButton.Content = secondButtonText;
 
-            window.FirstButton.Visibility = firstButtonVisible ? Visibility.Visible : Visibility.Hidden;
+            window.FirstButton.Visibility = redButtonVisible ? Visibility.Visible : Visibility.Hidden;
             window.SecondButton.Visibility = secondButtonVisible ? Visibility.Visible : Visibility.Hidden;
 
-            window._firstAction = firstAction;
+            window._firstAction = redAction;
             window._secondAction = secondAction;
 
             if (Application.Current.MainWindow != null)

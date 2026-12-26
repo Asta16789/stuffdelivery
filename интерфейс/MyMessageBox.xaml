@@ -18,7 +18,7 @@
     <Border Background="#151C28"
             BorderBrush="#405775"
             BorderThickness="1"
-            CornerRadius="16"
+            CornerRadius="8"
             Padding="24">
 
         <StackPanel>

@@ -17,9 +17,9 @@ using интерфейс.Models;
 
 namespace интерфейс
 {
-    
+
     /// <summary>
-    /// Interaction logic for MainWindow.xaml
+    /// Interaction logic for MainWindow.xaml добавить проверку корд робота если не корректные то менять на рандомные координаты с ценой клетки меньше 20
     /// </summary>
     public partial class MapPage : Page
     {
@@ -30,6 +30,7 @@ namespace интерфейс
         private int _prodPrice = 0;
         private bool delRun = false;
         private int _navigatorinitState = 0;
+        private int _curId;
         private MyPoint _homeAddr; 
         private MyPoint _restAddr;
         private MyPoint _robotPos;
@@ -51,10 +52,16 @@ namespace интерфейс
                 MessageBox.Show("Файл карты поврежден, будет создан новый");
                 FieldCell.CreateField();
             }
-
+            
             OrderReading();
-            _delPrice = (int)json["Delivery"]!["PriceDelivery"]!; //хуйня идея, стоимость с каждым разом все больше и больше.
+
             RobotReading();
+            if(Robot.CurrentPos.X < 0 || Robot.CurrentPos.Y < 0 || Robot.CurrentPos.X >= FieldCell.cells.GetLength(0) || Robot.CurrentPos.Y >= FieldCell.cells.GetLength(1) || FieldCell.cells[Robot.CurrentPos.X, Robot.CurrentPos.Y].MyCost > 100)
+            {
+                MyMessageBox.Show("Invalid data json robot", redButtonVisible: false, secondButtonText: "ужас");
+                Robot.ScanData(new MyPoint(0, 0));
+            }
+
             _navigatorinitState = NavigatorInit();
             switch (_navigatorinitState)
             {
@@ -65,14 +72,15 @@ namespace интерфейс
                     _delivState = 2;
                     break;
                 case 3:
-                    MessageBox.Show("Сам спустись с квартирки своей и закажи, я че должен траить бенз чтобы ты в итоге сам спустился");
+                    
+                    MessageBox.Show("Сам спустись с квартирки своей и закажи, я че должен тратить бенз чтобы ты в итоге сам спустился");
                     _delivState = 2;
                     break;
                 default:
                     break;
             }
-            DrawField();
 
+            DrawField();
         }
         private void RobotReading()
         {
@@ -80,7 +88,7 @@ namespace интерфейс
             _robotPos.Y = (int)json["Delivery"]!["Rob_Pos"]![1]!;
             if (_robotPos.X < 0 || _robotPos.Y < 0 || _robotPos.X >= FieldCell.cells.GetLength(0) || _robotPos.Y >= FieldCell.cells.GetLength(1))
             {
-                MessageBox.Show("Invalid data json");
+                MyMessageBox.Show("Invalid data json", redButtonVisible: false, secondButtonText: "ужас");
                 _robotPos.X = 0;
                 _robotPos.Y = 0;
             }
@@ -104,6 +112,22 @@ namespace интерфейс
                             FieldCell.ChangeRestAddr(tag);
                         }
                         CurrentOrder = order;
+                        _curId = (int)json["Delivery"]!["Id"]!;
+                        if (_curId == CurrentOrder.Id)
+                        {
+                            _delPrice = (int)json["Delivery"]!["PriceDelivery"]!;
+                            
+                        }
+                        else
+                        {
+                            _delPrice = 0;
+                            _curId = CurrentOrder.Id;
+
+                            json["Delivery"]!["StatDeliv"] = CurrentOrder.Status;
+                            json["Delivery"]!["Id"] = _curId;
+                            json["Delivery"]!["PriceDelivery"] = 0;
+                            File.WriteAllText(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "Data.json"), json.ToJsonString());
+                        }
                         _prodPrice = order.Price;
                         _homeAddr = new MyPoint(order.ToAddress_X, order.ToAddress_Y);
                         if (_restAddr.X < 0 || _restAddr.Y < 0 || _restAddr.X >= FieldCell.cells.GetLength(0) || _restAddr.Y >= FieldCell.cells.GetLength(1))
@@ -114,7 +138,7 @@ namespace интерфейс
                         }
                         if (_homeAddr.X < 0 || _homeAddr.Y < 0 || _homeAddr.X >= FieldCell.cells.GetLength(0) || _homeAddr.Y >= FieldCell.cells.GetLength(1))
                         {
-                            MessageBox.Show("Invalid data home json");
+                            MyMessageBox.Show("Invalid data home json", redButtonVisible: false, secondButtonText: "ужас");
                             _homeAddr.X = 0;
                             _homeAddr.Y = 0;
                         }
@@ -123,7 +147,7 @@ namespace интерфейс
                         ExitAddressKostilText.Text = $"{order.ToAddress_X};{order.ToAddress_Y}";
                     }
                     else
-                        MessageBox.Show("No active orders found.");
+                        MyMessageBox.Show(text: "No active orders found.", redButtonVisible:false, secondButtonText:"ужас");
                 }
             }
             catch (Exception)
@@ -187,7 +211,7 @@ namespace интерфейс
             };
             borderr = (Border)MapGrid.Children[_robotPos.Y * MapGrid.Columns + _robotPos.X];
             borderr.Child = new Border {
-                Background = new SolidColorBrush(Color.FromArgb(255, 7, 30, 79)) //костыль тк у меня есть свойство находится ли клетка в пути а я ее не юзаю
+                Background = new SolidColorBrush(Color.FromArgb(255, 7, 30, 79)) //мне уже лень делать borderbrush для робота, пусть будет такой цвет
             };
         }
 
@@ -204,18 +228,15 @@ namespace интерфейс
             _robotPos = Robot.CurrentPos;
             navigator.MakeStart(new MyPoint(_robotPos.X, _robotPos.Y));
             if (_delivState == 0)
-            {
-                _delPrice = 0;
                 navigator.MakeExit(new MyPoint(_restAddr.X, _restAddr.Y));
-            }
             else if (_delivState == 1)
+            {
                 navigator.MakeExit(new MyPoint(_homeAddr.X, _homeAddr.Y));
+            }
             else if (_delivState == 2)
-                return 4;
+                return 4; 
 
             _navigStSuccess = navigator.StartFindingWay();
-            _delPrice += navigator.cost;
-            MessageBox.Show($"Стоимость доставки: {_delPrice}");
             return _navigStSuccess;
         }
         
@@ -227,14 +248,14 @@ namespace интерфейс
             Border border = (Border)MapGrid.Children[index];
             border.Child = new Border
             {
-                Background = new SolidColorBrush(Color.FromArgb(55, 255, 0, 0)) //костыль тк у меня есть свойство находится ли клетка в пути а я ее не юзаю
+                Background = new SolidColorBrush(Color.FromArgb(55, 255, 0, 0)) 
             };
             while (FieldCell.cells[point.X, point.Y].Previous.X != start.X || FieldCell.cells[point.X, point.Y].Previous.Y != start.Y)
             {
                 point = FieldCell.cells[point.X, point.Y].Previous;
                 if (FieldCell.cells[point.X, point.Y].MyCost >= 100)
                 {
-                    MessageBox.Show($"Путь проходит через стену: {point.X}, {point.Y}");
+                    MyMessageBox.Show(text: $"Путь проходит через стену: {point.X}, {point.Y}", redButtonVisible: false, secondButtonText: "Печалька");
                 }
                 index = point.Y * MapGrid.Columns + point.X; 
                 border = (Border)MapGrid.Children[index];
@@ -265,21 +286,21 @@ namespace интерфейс
             }
             ((MainWindow)Application.Current.MainWindow).MakeNewOrder();
         }
-        void StartDeliveryButton_Click(object sender, RoutedEventArgs e) //нет логики цельного заказа
+        void StartDeliveryButton_Click(object sender, RoutedEventArgs e)
         {
             if (_navigatorinitState == 3)
             {
-                MessageBox.Show("Нормальный заказ сделай");
+                MyMessageBox.Show(text: "Нормальный заказ сделай", redButtonVisible: false, secondButtonText: "Ок");
                 return;
             }
             else if(_delivState == 2)
             {
-                MessageBox.Show("Доставка завершена, сделайте новый заказ");
+                MyMessageBox.Show("Доставка завершена, сделайте новый заказ", redButtonVisible: false, secondButtonText: "Ок");
                 return;
             }
-            else if (delRun) //хочу сделать остановку симуляции но пока тут будет заглушка
+            else if (delRun)
             {
-                MessageBox.Show("Доставка уже идет, жди");
+                MyMessageBox.Show("Доставка уже идет, жди", redButtonVisible: false, secondButtonText: "Ок");
                 return;
             }
             StartDeliveryStage();
@@ -301,17 +322,15 @@ namespace интерфейс
             if (_navigStSuccess == 4)
             {
                 delRun = false;
-                //SaveTodata();
-                MessageBox.Show("Доставка завершена");
+                RobotFinished(_robotPos);
+                //MyMessageBox.Show("Доставка завершена", redAction: CallPayment, secondButtonText: "оплата", redButtonText: "семье будет плохо"); 
                 return;
             }
             else if (_navigStSuccess == 0)
             {
+                if (_delivState != (int)json["Delivery"]!["StatDeliv"]! || _delPrice == 0)
+                    _delPrice += navigator.cost;
                 DrawWay();
-                //foreach (var item in Robot.GetWay()) //инструмент для дебага пути
-                //{
-                //    UbratSrazuPosle.Text += $"X: {item.X} Y: {item.Y} {Environment.NewLine}";
-                //}
                 delRun = true;
                 Robot.RunningRob(UpdateRobPos, RobotFinished);
             }
@@ -320,9 +339,9 @@ namespace интерфейс
                 delRun = true;
                 RobotFinished(_robotPos);
             }
-            SimulText.Text += "   " + _navigStSuccess.ToString();
+            MyMessageBox.Show(text: $"Стоимость доставки: {_delPrice}", redButtonVisible: false, secondButtonText: "Ок");
             SimulText.Text = "Статус симуляции:";
-            switch (_delivState) //инструмент для дебага статуса навигатора
+            switch (_delivState) //статус доставки 0 - едет до ресторана, 1 - едет к дому, 2 - доставлено
             {
                 case 0: SimulText.Text += "едет до ресторана"; break;
                 case 1: SimulText.Text += "едет к дому"; break;
@@ -332,7 +351,7 @@ namespace интерфейс
         }
         private void CallPayment()
         {
-            MessageBox.Show($"Оплата {_delPrice + _prodPrice} прошла успешно");
+            MessageBox.Show("Метод оплаты был вызван");
             //вызов метода оплаты, принимает navigatorStSuccess и _delPrice. если перв = 3 то посчитать как самовывоз и вывести, выводить в Total delprice + , если 0 то оплата прошла успешно, если 1 то не прошла
         }
         private void RobotFinished(MyPoint point)
@@ -344,9 +363,9 @@ namespace интерфейс
                 return;
             }
             _delivState = 2;
-            CallPayment();
             delRun = false;
-            MessageBox.Show("Доставка завершена");
+            SaveTodata();
+            MyMessageBox.Show("Доставка завершена", secondAction: CallPayment, secondButtonText: "оплата", redButtonText: "семье будет плохо"); //не работает вызов
         }
         public void SaveTodata()
         {
@@ -365,6 +384,7 @@ namespace интерфейс
             json["Delivery"]["Rob_Pos"][0] = _robotPos.X;
             json["Delivery"]["Rob_Pos"][1] = _robotPos.Y;
             json["Delivery"]["Id"] = CurrentOrder.Id;
+            json["Delivery"]["StatDeliv"] = _delivState;
             File.WriteAllText(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "Data.json"), json.ToJsonString());
         }
 
@@ -396,6 +416,8 @@ namespace интерфейс
         }
         void MyRobotButton_Click(object sender, RoutedEventArgs e)
         {
+            MyMessageBox.Show($"Координаты робота: {_robotPos.X};{_robotPos.Y} доставка в состоянии: {_delivState}" +
+                $" статус последней итерации навигатора: {_navigStSuccess}", redButtonVisible: false, secondButtonText: "Ок");
         }
         private Brush GetColor(Cell cell)
         {

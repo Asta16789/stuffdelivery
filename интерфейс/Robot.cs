@@ -6,15 +6,13 @@ using System.Threading.Tasks;
 
 namespace интерфейс
 {
-    static class Robot //скорее всего сделаю его статическим классом
+    static class Robot
     {
         static public double SpeedMultiple { get; private set; } = 1;
         static private int _baseDelay = 500;
 
         static private LinkedList<MyPoint> _currentWay;
-        //static private MyPoint _endingP;
-        static public MyPoint CurrentPos { get; private set; } //нет проверки на положение на поле
-        //static private int _stateDelivery;//забираем из дб заказ и затем уже в процессе работы меняем и сохраняем в дб
+        static public MyPoint CurrentPos { get; private set; }
         /// <summary>
         /// higher=true - робот замедлится
         /// </summary>
@@ -43,13 +41,13 @@ namespace интерфейс
         {
             return _currentWay;
         }
-        /// <summary>
-        /// метод нужен для установки всех параметров в json файл. пока пустой
-        /// </summary>
-        static public void SetInData()
-        {
-            //еще не определился как записывать путь в файл
-        }
+        ///// <summary>
+        ///// метод нужен для установки всех параметров в json файл. пока пустой
+        ///// </summary>
+        //static public void SetInData()
+        //{
+        //    //еще не определился как записывать путь в файл
+        //}
         static public async Task RunningRob(Action<MyPoint> forMoved, Action<MyPoint> endTarg)
         {
             if(_currentWay == null)
