@@ -1,16 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 
 namespace интерфейс
 {
@@ -19,41 +8,85 @@ namespace интерфейс
     /// </summary>
     public partial class MyMessageBox : Window
     {
+        private Action _firstAction;
+        private Action _secondAction;
+
         public MyMessageBox()
         {
             InitializeComponent();
         }
-        public void Showw(Action<object> actionfirst, Action<object> actionred, string text = "", string firstbuttext = "", string secondbutton = "")
-        {
 
-        }
-        public void Showw(string text = "", string firstbuttext = "", string secondbutton = "")
-        {
-
-        }
         /// <summary>
-        /// red - отрицательнаф кнопка, first - положительная кнопка
+        /// Показывает универсальное окно с двумя настраиваемыми кнопками.
         /// </summary>
-        /// <param name="action"></param>
-        /// <param name="isfirst"></param>
-        /// <param name="text"></param>
-        /// <param name="firstbuttext"></param>
-        /// <param name="secondbutton"></param>
-        public void Showw(Action<object> action, bool isfirst, string text = "", string firstbuttext = "", string secondbutton = "")
+        /// <param name="text">Текст сообщения</param>
+        /// <param name="firstButtonText">Текст красной кнопки</param>
+        /// <param name="secondButtonText">Текст второй кнопки</param>
+        /// <param name="firstAction">Действие красной кнопки</param>
+        /// <param name="secondAction">Действие второй кнопки</param>
+        /// <param name="firstButtonVisible">Отображать ли красную кнопку</param>
+        /// <param name="secondButtonVisible">Отображать ли вторую кнопку</param>
+        /// <returns>Результат нажатия кнопки</returns>
+        public new static bool? Show(
+            string text,
+            string firstButtonText = "Да",
+            string secondButtonText = "Нет",
+            Action firstAction = null,
+            Action secondAction = null,
+            bool firstButtonVisible = true,
+            bool secondButtonVisible = true)
         {
+            if (!firstButtonVisible && !secondButtonVisible)
+                throw new ArgumentException("Хотя бы одна кнопка должна быть видимой.");
 
+            MyMessageBox window = new MyMessageBox();
+
+            window.MessageText.Text = text;
+
+            window.FirstButton.Content = firstButtonText;
+            window.SecondButton.Content = secondButtonText;
+
+            window.FirstButton.Visibility = firstButtonVisible ? Visibility.Visible : Visibility.Hidden;
+            window.SecondButton.Visibility = secondButtonVisible ? Visibility.Visible : Visibility.Hidden;
+
+            window._firstAction = firstAction;
+            window._secondAction = secondAction;
+
+            if (Application.Current.MainWindow != null)
+                window.Owner = Application.Current.MainWindow;
+            else
+                window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            return window.ShowDialog();
         }
 
-        void FirstButton_Click(object sender, RoutedEventArgs e)
+        /// <summary>
+        /// Выполняет действие красной кнопки и закрывает окно.
+        /// </summary>
+        private void FirstButton_Click(object sender, RoutedEventArgs e)
         {
-
+            try
+            {
+                _firstAction?.Invoke();
+            }
+            finally
+            {
+                DialogResult = true;
+            }
         }
-        void SecondButton_Click(object sender, RoutedEventArgs e)
+
+        /// <summary>
+        /// Выполняет действие второй кнопки и закрывает окно.
+        /// </summary>
+        private void SecondButton_Click(object sender, RoutedEventArgs e)
         {
-
+            try
+            {
+                _secondAction?.Invoke();
+            }
+            finally
+            {
+                DialogResult = false;
+            }
         }
-
-
-
     }
 }

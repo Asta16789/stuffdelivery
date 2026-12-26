@@ -47,8 +47,11 @@ namespace интерфейс
             InitializeComponent();
             int cm = FieldCell.ReadField();
             if (cm == 1)
+            {
+                MessageBox.Show("Файл карты поврежден, будет создан новый");
                 FieldCell.CreateField();
-            
+            }
+
             OrderReading();
             _delPrice = (int)json["Delivery"]!["PriceDelivery"]!; //хуйня идея, стоимость с каждым разом все больше и больше.
             RobotReading();

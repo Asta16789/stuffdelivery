@@ -17,7 +17,7 @@
             <Color x:Key="MapWater">#90D9ED</Color>
             <Color x:Key="MapRoad">#7896B2</Color>
             <Color x:Key="MapRoute">#440DFB</Color>
-            <Color x:Key="MapBuilding">#343A40</Color>
+            <Color x:Key="MapBuilding">#4e5761</Color>
             <Color x:Key="MapText">#343A40</Color>
             <SolidColorBrush x:Key="MapGreenBrush" Color="{StaticResource MapGreen}"/>
             <SolidColorBrush x:Key="MapBackgroundBrush" Color="{StaticResource MapBackground}"/>
