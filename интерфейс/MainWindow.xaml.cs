@@ -8,6 +8,8 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
+using интерфейс.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace интерфейс
 {
@@ -20,8 +22,23 @@ namespace интерфейс
         public MainWindow()
         {
             InitializeComponent();
-            
-            MainFrame.Navigate(new MapPage());
+            using (var db = new AppDbContext())
+            {
+                db.Database.Migrate();
+            }
+
+            try
+            {
+                MainFrame.Navigate(new MapPage());
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    ex.ToString(),
+                    "Ошибка запуска",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
         }
        
         public void MakeNewOrder()

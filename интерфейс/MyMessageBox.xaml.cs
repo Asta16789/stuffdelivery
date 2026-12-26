@@ -52,10 +52,14 @@ namespace интерфейс
             window._firstAction = redAction;
             window._secondAction = secondAction;
 
-            if (Application.Current.MainWindow != null)
+            if (Application.Current.MainWindow != null &&   Application.Current.MainWindow.IsLoaded && Application.Current.MainWindow.IsVisible)
+            {
                 window.Owner = Application.Current.MainWindow;
+            }
             else
+            {
                 window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            }
             return window.ShowDialog();
         }
 
